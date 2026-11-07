@@ -1,4 +1,4 @@
-# Raven Post (v1.2.1)
+# Raven Post (v1.2.2)
 
 A Valheim mod: build Raven Perches at your bases, and ravens carry items between them.
 Works in single player, hosted games and dedicated servers. Everyone (server and players) needs the mod.

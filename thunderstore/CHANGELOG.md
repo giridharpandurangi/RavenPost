@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+
+- Fixed the page arrows (< and >) in the perch window being hard to click: the page number label sat on
+  top of them and caught the clicks. The arrows are also bigger now. Thanks to Kanapka64 for the report!
+
 ## 1.2.1
 
 - Added a Support section with a Ko-fi link. No gameplay changes.

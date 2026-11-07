@@ -204,8 +204,8 @@ namespace RavenPost
                 y -= RowHeight;
             }
             y -= 6f;
-            s_destPrev = AddButton(t, "<", new Vector2(-(Width / 2f - 50f), y), 50f, () => { s_destPageIndex--; Refresh(); });
-            s_destNext = AddButton(t, ">", new Vector2(Width / 2f - 50f, y), 50f, () => { s_destPageIndex++; Refresh(); });
+            s_destPrev = AddButton(t, "<", new Vector2(-(Width / 2f - 52f), y), 70f, () => { s_destPageIndex--; Refresh(); });
+            s_destNext = AddButton(t, ">", new Vector2(Width / 2f - 52f, y), 70f, () => { s_destPageIndex++; Refresh(); });
             s_destPage = AddText(t, "", y, 16, Plain, 30f);
             y -= 52f;
 
@@ -241,8 +241,8 @@ namespace RavenPost
                 y -= RowHeight;
             }
             y -= 6f;
-            s_mailPrev = AddButton(t, "<", new Vector2(-(Width / 2f - 50f), y), 50f, () => { s_mailPageIndex--; Refresh(); });
-            s_mailNext = AddButton(t, ">", new Vector2(Width / 2f - 50f, y), 50f, () => { s_mailPageIndex++; Refresh(); });
+            s_mailPrev = AddButton(t, "<", new Vector2(-(Width / 2f - 52f), y), 70f, () => { s_mailPageIndex--; Refresh(); });
+            s_mailNext = AddButton(t, ">", new Vector2(Width / 2f - 52f, y), 70f, () => { s_mailPageIndex++; Refresh(); });
             s_mailPage = AddText(t, "", y, 16, Plain, 30f);
             y -= 60f;
             s_mailHint = AddText(t, "", y, 15, Faded, 60f);
@@ -290,6 +290,9 @@ namespace RavenPost
                 new Vector2(0f, y), GUIManager.Instance.AveriaSerifBold, size, color, true, Color.black, Width - 40f, height, false);
             var text = go.GetComponent<Text>();
             text.alignment = TextAnchor.MiddleCenter;
+            // Labels span the whole window width; without this they swallow clicks meant for buttons
+            // underneath them (the page arrows were almost unclickable).
+            text.raycastTarget = false;
             return text;
         }
 
