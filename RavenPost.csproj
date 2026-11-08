@@ -21,6 +21,8 @@
     <Deploy Condition="'$(Deploy)' == ''">false</Deploy>
     <!-- Local dedicated server for multiplayer testing; deployed to as well when it has BepInEx. -->
     <ServerDir Condition="'$(ServerDir)' == ''">F:\SteamLibrary\steamapps\common\Valheim dedicated server</ServerDir>
+    <!-- Gale mod manager profile; deployed to as well when it exists. -->
+    <GaleProfileDir Condition="'$(GaleProfileDir)' == ''">$(APPDATA)\com.kesomannen.gale\valheim\profiles\TestMOd</GaleProfileDir>
     <!-- BepInEx/Jotunn DLLs to compile against: the profile's, or the server's if the profile lacks Jotunn. -->
     <RefBepInExDir>$(BepInExDir)</RefBepInExDir>
     <RefBepInExDir Condition="!Exists('$(BepInExDir)\plugins\ValheimModding-Jotunn\Jotunn.dll') And Exists('$(ServerDir)\BepInEx\plugins\ValheimModding-Jotunn\Jotunn.dll')">$(ServerDir)\BepInEx</RefBepInExDir>
@@ -76,6 +78,12 @@
     <Copy SourceFiles="thunderstore\manifest.json;thunderstore\README.md;thunderstore\CHANGELOG.md;thunderstore\icon.png" DestinationFolder="$(PkgDir)" />
     <ZipDirectory SourceDirectory="$(PkgDir)" DestinationFile="$(DistDir)\RavenPost-$(Version).zip" Overwrite="true" />
     <Message Importance="high" Text="Thunderstore package: $(DistDir)\RavenPost-$(Version).zip" />
+  </Target>
+
+  <Target Name="DeployToGale" AfterTargets="Build" Condition="'$(Deploy)' == 'true' And Exists('$(GaleProfileDir)\BepInEx\core')">
+    <MakeDir Directories="$(GaleProfileDir)\BepInEx\plugins\RavenPost" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GaleProfileDir)\BepInEx\plugins\RavenPost" />
+    <Message Importance="high" Text="RavenPost deployed to $(GaleProfileDir)\BepInEx\plugins\RavenPost" />
   </Target>
 
   <Target Name="DeployToServer" AfterTargets="Build" Condition="'$(Deploy)' == 'true' And Exists('$(ServerDir)\BepInEx\core')">
