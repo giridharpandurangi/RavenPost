@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0
+
+Suggested by Kanapka64, thanks!
+
+- **Flight log**: a new **Log** tab on every perch lists the last 30 ravens it sent and received: where to
+  or from, who sent it, what it carried (and whether a letter came along), and when it landed. Sent ravens
+  show "in flight" with the time left, then "delivered". Proof that your friend's slow raven really arrived,
+  even if you were both offline when it landed.
+- **Missed messages**: if you're offline when your raven lands (session over, server restarted), the server
+  keeps the message and shows it when you're back: "While you were away: Raven from camp has landed at
+  Home". The sender of a letter now also hears that it arrived.
+- The selected tab in the perch window is shown in gold.
+
 ## 1.2.2
 
 - Fixed the page arrows (< and >) in the perch window being hard to click: the page number label sat on

@@ -8,7 +8,11 @@ namespace RavenPost
     {
         public double ArriveAt;
         public string From;
-        public bool Notified; // unused since v0.7 (the server tracks notifications); kept for the save format
+        /// <summary>
+        /// Since v1.3: the destination already logged this delivery in its flight history (deliveries can be
+        /// unpacked in parts when the cargo is full). Before v0.7 this slot was "notified".
+        /// </summary>
+        public bool Logged;
         public byte[] Items;
         public Vector3 FromPos; // zero for deliveries saved by v0.1.0
 
@@ -176,7 +180,7 @@ namespace RavenPost
             {
                 ArriveAt = pkg.ReadDouble(),
                 From = pkg.ReadString(),
-                Notified = pkg.ReadBool(),
+                Logged = pkg.ReadBool(),
                 Items = pkg.ReadByteArray(),
             };
             if (version >= 2)
@@ -196,7 +200,7 @@ namespace RavenPost
         {
             pkg.Write(d.ArriveAt);
             pkg.Write(d.From ?? "");
-            pkg.Write(d.Notified);
+            pkg.Write(d.Logged);
             pkg.Write(d.Items ?? new byte[0]);
             pkg.Write(d.FromPos);
             pkg.Write(d.Note ?? "");

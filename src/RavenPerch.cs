@@ -487,7 +487,7 @@ namespace RavenPost
             {
                 ArriveAt = PostOffice.Now + seconds,
                 From = PerchName,
-                Notified = false,
+                Logged = false,
                 Items = PostOffice.PackItems(items),
                 FromPos = transform.position,
                 Note = note ?? "",
@@ -497,6 +497,17 @@ namespace RavenPost
 
             // The server stores it on the destination (or returns it here if that perch is gone).
             RavenNet.SendDelivery(destination.Id, Zdo.m_uid, delivery);
+
+            RavenHistory.Add(Zdo, new FlightRecord
+            {
+                Sent = true,
+                SentAt = delivery.SentAt,
+                ArriveAt = delivery.ArriveAt,
+                OtherPerch = destination.Name,
+                Player = delivery.FromPlayer,
+                Cargo = RavenHistory.Summarize(items),
+                Letter = hasNote,
+            });
 
             inventory.RemoveAll();
             Draft = "";
@@ -628,6 +639,23 @@ namespace RavenPost
                 {
                     remaining.Add(d);
                     continue;
+                }
+
+                // Log the arrival once, with everything it brought (before the letter and cargo are taken out).
+                if (!d.Logged)
+                {
+                    RavenHistory.Add(Zdo, new FlightRecord
+                    {
+                        Sent = false,
+                        SentAt = d.SentAt,
+                        ArriveAt = d.ArriveAt,
+                        OtherPerch = d.From,
+                        Player = d.FromPlayer,
+                        Cargo = RavenHistory.Summarize(PostOffice.UnpackItems(d.Items).GetAllItems()),
+                        Letter = d.HasNote,
+                    });
+                    d.Logged = true;
+                    changed = true;
                 }
 
                 // The letter goes straight into the mailbox, even if the cargo has to wait for room.

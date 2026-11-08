@@ -1,4 +1,4 @@
-# Raven Post (v1.2.2)
+# Raven Post (v1.3.0)
 
 A Valheim mod: build Raven Perches at your bases, and ravens carry items between them.
 Works in single player, hosted games and dedicated servers. Everyone (server and players) needs the mod.
@@ -109,6 +109,7 @@ All of these are in `BepInEx/config/com.ravenpost.valheim.cfg` after the first l
 - `src/PerchTiers.cs`: upgrade tiers, costs, sizes and speeds
 - `src/RavenFood.cs`: what ravens eat, meal storage
 - `src/LetterItem.cs`: the Letter item: recipe, icon, writing, tooltip
+- `src/RavenHistory.cs`: the flight log (Log tab)
 - `src/RavenMail.cs`: letters, mailbox storage, note writing
 - `src/SendWindow.cs`: the perch window: Send tab (destinations, note, feed, send) and Mail tab
 - `src/RavenNet.cs`: multiplayer messages: perch list, deliveries, notifications, take-off visuals

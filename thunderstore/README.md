@@ -44,6 +44,7 @@ Works in **single player, hosted games and dedicated servers**.
    - **Send**: choose a destination, write a note, feed, send.
    - **Mail**: letters received at this perch.
    - **Perch**: tier, meals and the next upgrade.
+   - **Log**: the last 30 ravens sent and received, with who, what and when.
 4. Shortcuts while looking at a perch: **J** next destination, **K** send, **N** rename.
 
 Flight time: 10 seconds per 100 m (at least 5 s), slower with heavy cargo, faster with food and upgrades.
@@ -53,7 +54,7 @@ It uses in-game time, so sleeping speeds deliveries up.
 
 - **Everyone needs the mod**, the server too, with the same version (Jötunn checks this when you join).
 - The server keeps track of all perches and deliveries; you get a message when your raven lands, and
-  everyone hears when a letter arrives.
+  everyone hears when a letter arrives. Offline when it landed? You get the message when you're back.
 - Gameplay settings come from the server; keybinds stay personal.
 - A perch with ravens on the way can't be removed, so nothing gets lost.
 

@@ -20,7 +20,7 @@ namespace RavenPost
         private const float RowHeight = 34f;
         private const float ListTop = -112f;
 
-        private enum Tab { Send, Mail, Perch }
+        private enum Tab { Send, Mail, Perch, Log }
 
         private static readonly FieldInfo s_currentContainer = AccessTools.Field(typeof(InventoryGui), "m_currentContainer");
 
@@ -29,6 +29,18 @@ namespace RavenPost
         private static Button s_sendTab;
         private static Button s_mailTab;
         private static Button s_perchTab;
+        private static Button s_logTab;
+
+        // Log tab: flights sent and received, newest first
+        private const int LogRowsPerPage = 7;
+        private const float LogRowHeight = 44f;
+        private static GameObject s_logView;
+        private static readonly List<Text> s_logTexts = new List<Text>();
+        private static Button s_logPrev;
+        private static Button s_logNext;
+        private static Text s_logPage;
+        private static Text s_logHint;
+        private static int s_logPageIndex;
 
         // Perch tab: tier, meals, upgrade
         private const int CostLines = 4;
@@ -109,6 +121,7 @@ namespace RavenPost
                 s_perch = perch;
                 s_destPageIndex = 0;
                 s_mailPageIndex = 0;
+                s_logPageIndex = 0;
                 s_reading = -1;
                 // Open straight on the mail tab when letters are waiting.
                 s_tab = !s_openOnSendTab && perch.UnreadLetters > 0 ? Tab.Mail : Tab.Send;
@@ -152,6 +165,7 @@ namespace RavenPost
             s_mailRows.Clear();
             s_mailTexts.Clear();
             s_costLines.Clear();
+            s_logTexts.Clear();
             s_perch = null;
 
             s_panel = GUIManager.Instance.CreateWoodpanel(gui.m_container, new Vector2(1f, 1f), new Vector2(1f, 1f),
@@ -163,14 +177,16 @@ namespace RavenPost
 
             var root = s_panel.transform;
             s_title = AddText(root, "Raven Perch", -30f, 22, Gold, 36f);
-            s_sendTab = AddButton(root, "Send", new Vector2(-98f, -70f), 90f, () => SwitchTab(Tab.Send));
-            s_mailTab = AddButton(root, "Mail", new Vector2(0f, -70f), 90f, () => SwitchTab(Tab.Mail));
-            s_perchTab = AddButton(root, "Perch", new Vector2(98f, -70f), 90f, () => SwitchTab(Tab.Perch));
+            s_sendTab = AddButton(root, "Send", new Vector2(-111f, -70f), 70f, () => SwitchTab(Tab.Send));
+            s_mailTab = AddButton(root, "Mail", new Vector2(-37f, -70f), 70f, () => SwitchTab(Tab.Mail));
+            s_perchTab = AddButton(root, "Perch", new Vector2(37f, -70f), 70f, () => SwitchTab(Tab.Perch));
+            s_logTab = AddButton(root, "Log", new Vector2(111f, -70f), 70f, () => SwitchTab(Tab.Log));
 
             BuildSendView();
             BuildMailView();
             BuildReadView();
             BuildPerchView();
+            BuildLogView();
 
             s_panel.SetActive(false);
             return true;
@@ -265,6 +281,49 @@ namespace RavenPost
             AddButton(t, "Delete", new Vector2(111f, y), 66f, OnDeleteClicked);
         }
 
+        private static void BuildLogView()
+        {
+            s_logView = AddView("LogView");
+            var t = s_logView.transform;
+            float y = ListTop - 4f;
+            for (int i = 0; i < LogRowsPerPage; i++)
+            {
+                var text = AddText(t, "", y, 14, Plain, LogRowHeight - 2f);
+                text.alignment = TextAnchor.MiddleLeft;
+                text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                s_logTexts.Add(text);
+                y -= LogRowHeight;
+            }
+            y -= 4f;
+            s_logPrev = AddButton(t, "<", new Vector2(-(Width / 2f - 52f), y), 70f, () => { s_logPageIndex--; Refresh(); });
+            s_logNext = AddButton(t, ">", new Vector2(Width / 2f - 52f, y), 70f, () => { s_logPageIndex++; Refresh(); });
+            s_logPage = AddText(t, "", y, 16, Plain, 30f);
+            s_logHint = AddText(t, "", ListTop - 80f, 15, Faded, 60f);
+        }
+
+        private static void RefreshLog()
+        {
+            var records = RavenHistory.Read(s_perch ? s_perch.GetComponent<ZNetView>()?.GetZDO() : null);
+            records.Reverse(); // newest first
+            int pages = Mathf.Max(1, (records.Count + LogRowsPerPage - 1) / LogRowsPerPage);
+            s_logPageIndex = Mathf.Clamp(s_logPageIndex, 0, pages - 1);
+            double now = PostOffice.Now;
+
+            for (int i = 0; i < LogRowsPerPage; i++)
+            {
+                int index = s_logPageIndex * LogRowsPerPage + i;
+                s_logTexts[i].text = index < records.Count ? RavenHistory.Describe(records[index], now) : "";
+            }
+
+            bool paged = pages > 1;
+            s_logPrev.gameObject.SetActive(paged);
+            s_logNext.gameObject.SetActive(paged);
+            s_logPage.text = paged ? $"{s_logPageIndex + 1} / {pages}" : "";
+            s_logHint.text = records.Count == 0
+                ? "No flights yet.\nRavens sent from and received\nat this perch will show here."
+                : "";
+        }
+
         private static void BuildPerchView()
         {
             s_perchView = AddView("PerchView");
@@ -317,10 +376,12 @@ namespace RavenPost
 
             s_title.text = s_perch.PerchName;
             int unread = s_perch.UnreadLetters;
-            SetLabel(s_sendTab, s_tab == Tab.Send ? "> Send" : "Send");
-            SetLabel(s_mailTab, (s_tab == Tab.Mail ? "> " : "") + (unread > 0 ? $"Mail ({unread})" : "Mail"));
-            SetLabel(s_perchTab, s_tab == Tab.Perch ? "> Perch" : "Perch");
+            SetTab(s_sendTab, "Send", Tab.Send);
+            SetTab(s_mailTab, unread > 0 ? $"Mail ({unread})" : "Mail", Tab.Mail);
+            SetTab(s_perchTab, "Perch", Tab.Perch);
+            SetTab(s_logTab, "Log", Tab.Log);
             s_perchView.SetActive(s_tab == Tab.Perch);
+            s_logView.SetActive(s_tab == Tab.Log);
 
             s_sendView.SetActive(s_tab == Tab.Send);
             s_mailView.SetActive(s_tab == Tab.Mail && s_reading < 0);
@@ -333,6 +394,10 @@ namespace RavenPost
             else if (s_tab == Tab.Perch)
             {
                 RefreshPerch();
+            }
+            else if (s_tab == Tab.Log)
+            {
+                RefreshLog();
             }
             else if (s_reading >= 0)
             {
@@ -350,6 +415,18 @@ namespace RavenPost
             if (text)
             {
                 text.text = label;
+            }
+        }
+
+        /// <summary>Tab button: the open tab gets gold text (the buttons are too narrow for a "> " marker).</summary>
+        private static void SetTab(Button button, string label, Tab tab)
+        {
+            var text = button.GetComponentInChildren<Text>();
+            if (text)
+            {
+                text.text = label;
+                text.color = s_tab == tab ? Gold : Plain;
+                text.fontSize = 15;
             }
         }
 

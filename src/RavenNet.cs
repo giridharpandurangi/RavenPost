@@ -26,6 +26,7 @@ namespace RavenPost
         {
             public double At;
             public string Recipient; // player name; null = everyone
+            public string Sender;    // the player who sent the raven; told later if they were offline
             public string Message;
         }
 
@@ -33,6 +34,12 @@ namespace RavenPost
         private static readonly HashSet<string> s_scheduled = new HashSet<string>();
         private static bool s_scannedWorld;
         private static float s_nextTick;
+
+        // Messages for players who were offline when their raven landed, shown when they're back.
+        private const int MaxMissedPerPlayer = 10;
+        private const float MissedDelaySeconds = 15f; // let a joining player finish loading first
+        private static readonly Dictionary<string, List<string>> s_missed = new Dictionary<string, List<string>>();
+        private static readonly Dictionary<string, float> s_onlineSince = new Dictionary<string, float>();
 
         /// <summary>Called when a world starts (Game.Start), once ZRoutedRpc exists.</summary>
         public static void Register()
@@ -44,6 +51,8 @@ namespace RavenPost
             }
             s_pending.Clear();
             s_scheduled.Clear();
+            s_missed.Clear();
+            s_onlineSince.Clear();
             s_scannedWorld = false;
             PostOffice.ResetForNewWorld();
 
@@ -118,7 +127,11 @@ namespace RavenPost
                     return;
                 }
                 destName = PostOffice.GetName(zdo);
-                Notify(d.FromPlayer, $"The perch was gone - your raven flew back to {destName}");
+                string returned = $"The perch was gone - your raven flew back to {destName}";
+                if (!Notify(d.FromPlayer, returned))
+                {
+                    RememberMissed(d.FromPlayer, returned);
+                }
             }
             else
             {
@@ -181,7 +194,13 @@ namespace RavenPost
             }
             string message = PostOffice.ArrivalMessage(d, perchName);
             // The sender hears about their raven; a letter is news for everyone.
-            s_pending.Add(new PendingNotice { At = d.ArriveAt, Recipient = d.HasNote ? null : d.FromPlayer, Message = message });
+            s_pending.Add(new PendingNotice
+            {
+                At = d.ArriveAt,
+                Recipient = d.HasNote ? null : d.FromPlayer,
+                Sender = d.FromPlayer,
+                Message = message,
+            });
         }
 
         /// <summary>Server housekeeping, every second: send due notifications.</summary>
@@ -217,31 +236,113 @@ namespace RavenPost
                 if (notice.At <= now)
                 {
                     s_pending.RemoveAt(i);
-                    Notify(notice.Recipient, notice.Message);
+                    if (notice.Recipient == null)
+                    {
+                        Broadcast(notice.Message);
+                        // The letter's sender should still learn it arrived, even if they weren't online.
+                        if (!string.IsNullOrEmpty(notice.Sender) && !IsOnline(notice.Sender))
+                        {
+                            RememberMissed(notice.Sender, notice.Message);
+                        }
+                    }
+                    else if (!Notify(notice.Recipient, notice.Message))
+                    {
+                        RememberMissed(notice.Recipient, notice.Message);
+                    }
+                }
+            }
+
+            DeliverMissed();
+        }
+
+        /// <summary>Names of the players on the server right now (the host's own player isn't a peer).</summary>
+        private static HashSet<string> OnlineNames()
+        {
+            var names = new HashSet<string>();
+            if (Player.m_localPlayer)
+            {
+                names.Add(Player.m_localPlayer.GetPlayerName());
+            }
+            foreach (var peer in ZNet.instance.GetPeers())
+            {
+                if (!string.IsNullOrEmpty(peer.m_playerName))
+                {
+                    names.Add(peer.m_playerName);
+                }
+            }
+            return names;
+        }
+
+        private static bool IsOnline(string playerName) => OnlineNames().Contains(playerName);
+
+        private static void RememberMissed(string playerName, string message)
+        {
+            if (string.IsNullOrEmpty(playerName))
+            {
+                return;
+            }
+            if (!s_missed.TryGetValue(playerName, out var list))
+            {
+                s_missed[playerName] = list = new List<string>();
+            }
+            list.Add(message);
+            if (list.Count > MaxMissedPerPlayer)
+            {
+                list.RemoveAt(0);
+            }
+        }
+
+        /// <summary>When a player has been back for a few seconds, show what they missed.</summary>
+        private static void DeliverMissed()
+        {
+            var online = OnlineNames();
+            foreach (var gone in new List<string>(s_onlineSince.Keys))
+            {
+                if (!online.Contains(gone))
+                {
+                    s_onlineSince.Remove(gone);
+                }
+            }
+            foreach (var name in online)
+            {
+                if (!s_onlineSince.ContainsKey(name))
+                {
+                    s_onlineSince[name] = Time.time;
+                }
+                if (Time.time - s_onlineSince[name] < MissedDelaySeconds || !s_missed.TryGetValue(name, out var messages))
+                {
+                    continue;
+                }
+                s_missed.Remove(name);
+                foreach (var message in messages)
+                {
+                    Notify(name, "While you were away: " + message);
                 }
             }
         }
 
-        /// <summary>Shows a top-left message to the named player (or everyone if null), if they're online.</summary>
-        private static void Notify(string playerName, string message)
+        private static void Broadcast(string message) =>
+            ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, RpcNotify, message);
+
+        /// <summary>Shows a top-left message to the named player. False if they aren't online.</summary>
+        private static bool Notify(string playerName, string message)
         {
-            if (playerName == null)
-            {
-                ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, RpcNotify, message);
-                return;
-            }
+            bool sent = false;
             // The host's own player isn't in the peer list.
             if (Player.m_localPlayer && Player.m_localPlayer.GetPlayerName() == playerName)
             {
                 OnNotify(0, message);
+                sent = true;
             }
             foreach (var peer in ZNet.instance.GetPeers())
             {
                 if (peer.m_playerName == playerName)
                 {
                     ZRoutedRpc.instance.InvokeRoutedRPC(peer.m_uid, RpcNotify, message);
+                    sent = true;
                 }
             }
+            return sent;
         }
 
         private static void OnNotify(long sender, string message)
