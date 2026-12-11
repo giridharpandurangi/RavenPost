@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- Each perch tier can now have its own flight limit (`MaxFlightsPerPeriod` in every `Tier` section), so
+  upgraded perches can fly more often, for example Wooden 1, Bronze 2, Iron 3 a day. `0` (default) uses
+  the general `Limits / MaxFlightsPerPeriod`, which is still unlimited by default. Thanks Kanapka64!
+- Upgrading a perch raises its limit straight away, even mid-day.
+- The Perch tab shows the weight and flight limits of the current and next tier on their own line.
+
 ## 1.3.0
 
 Suggested by Kanapka64, thanks!

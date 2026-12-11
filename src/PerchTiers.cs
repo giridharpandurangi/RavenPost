@@ -16,8 +16,15 @@ namespace RavenPost
         public ConfigEntry<int> Height;
         public ConfigEntry<float> Speed;
         public ConfigEntry<float> MaxWeight;
+        public ConfigEntry<int> MaxFlights;
 
         public float SpeedMultiplier => Mathf.Max(0.1f, Speed.Value);
+
+        /// <summary>
+        /// Flights per period at this tier: the tier's own MaxFlightsPerPeriod if set, otherwise the
+        /// general Limits/MaxFlightsPerPeriod. 0 = unlimited.
+        /// </summary>
+        public int FlightLimit => MaxFlights.Value > 0 ? MaxFlights.Value : Mathf.Max(0, Plugin.MaxFlightsPerPeriod.Value);
 
         /// <summary>
         /// Heaviest cargo per flight at this tier: the tier's own MaxCargoWeight if set, otherwise the
@@ -88,6 +95,8 @@ namespace RavenPost
                 Speed = config.Bind(section, "Speed", speed, Plugin.Synced("Flight speed multiplier; multiplies with the meal's speed.")),
                 MaxWeight = config.Bind(section, "MaxCargoWeight", 0f, Plugin.Synced(
                     "Heaviest cargo per flight at this tier, so upgrades can carry more. 0 = use the general Cargo/MaxCargoWeight.")),
+                MaxFlights = config.Bind(section, "MaxFlightsPerPeriod", 0, Plugin.Synced(
+                    "Flights per period at this tier, so upgrades can fly more often. 0 = use the general Limits/MaxFlightsPerPeriod.")),
             });
         }
 

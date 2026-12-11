@@ -329,7 +329,7 @@ namespace RavenPost
             s_perchView = AddView("PerchView");
             var t = s_perchView.transform;
             s_tierHeader = AddText(t, "", -122f, 20, Gold, 30f);
-            s_tierStats = AddText(t, "", -152f, 13, Plain, 26f);
+            s_tierStats = AddText(t, "", -154f, 13, Plain, 36f); // two lines when the tier has limits
             s_perchMeals = AddText(t, "", -184f, 14, Plain, 26f);
             s_perchFeed = AddButton(t, "Feed", new Vector2(0f, -220f), 130f, OnFeedClicked);
 
@@ -479,7 +479,7 @@ namespace RavenPost
                 return;
             }
 
-            bool limited = RavenPerch.FlightsLimited;
+            bool limited = s_perch.FlightsLimited;
             bool tired = limited && s_perch.FlightsLeft <= 0;
             string flights = limited ? $"\n<size=14>{s_perch.FlightsStatus}</size>" : "";
 
@@ -572,8 +572,9 @@ namespace RavenPost
         {
             var tier = s_perch.Tier;
             s_tierHeader.text = $"{tier.Name}";
+            string limits = LimitsLine(tier);
             s_tierStats.text = $"{tier.Biome} - cargo {tier.CargoWidth}x{tier.CargoHeight}, speed {RavenFood.FormatSpeed(tier.SpeedMultiplier)}" +
-                               WeightSuffix(tier);
+                               (limits.Length > 0 ? $"\n{limits}" : "");
             bool food = Plugin.UseFood.Value;
             s_perchMeals.text = food ? s_perch.MealsStatus : "";
             s_perchFeed.gameObject.SetActive(food);
@@ -590,8 +591,10 @@ namespace RavenPost
                 return;
             }
 
+            string nextLimits = LimitsLine(next);
             s_nextHeader.text = $"Next: {next.Name}\n<size=13>{next.Biome} - cargo {next.CargoWidth}x{next.CargoHeight}, " +
-                                $"speed {RavenFood.FormatSpeed(next.SpeedMultiplier)}{WeightSuffix(next)}</size>";
+                                $"speed {RavenFood.FormatSpeed(next.SpeedMultiplier)}</size>" +
+                                (nextLimits.Length > 0 ? $"\n<size=12>{nextLimits}</size>" : "");
             var reqs = next.Requirements();
             var inventory = Player.m_localPlayer ? Player.m_localPlayer.GetInventory() : null;
             bool affordable = reqs.Count > 0 && inventory != null;
@@ -619,9 +622,22 @@ namespace RavenPost
             s_upgrade.interactable = affordable;
         }
 
-        /// <summary>", max 200 wt" when this tier has a cargo weight limit.</summary>
-        private static string WeightSuffix(PerchTier tier) =>
-            tier.CargoWeightLimit > 0f ? $", max {tier.CargoWeightLimit:0.#} wt" : "";
+        /// <summary>"max 200 wt · 3 flights per day" for whichever limits this tier has; empty if none.</summary>
+        private static string LimitsLine(PerchTier tier)
+        {
+            var parts = new List<string>();
+            if (tier.CargoWeightLimit > 0f)
+            {
+                parts.Add($"max {tier.CargoWeightLimit:0.#} wt");
+            }
+            if (tier.FlightLimit > 0)
+            {
+                int days = Mathf.Max(1, Plugin.PeriodDays.Value);
+                string per = days == 1 ? "per day" : $"per {days} days";
+                parts.Add($"{tier.FlightLimit} flight{(tier.FlightLimit == 1 ? "" : "s")} {per}");
+            }
+            return string.Join(" · ", parts);
+        }
 
         private static void OnUpgradeClicked()
         {

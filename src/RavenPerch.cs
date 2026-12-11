@@ -296,7 +296,10 @@ namespace RavenPost
 
         public bool TooHeavy(float weight) => WeightLimited && weight > MaxCargoWeight + 0.001f;
 
-        public static bool FlightsLimited => Plugin.MaxFlightsPerPeriod.Value > 0;
+        /// <summary>This perch's flights per period (from its tier, or the general setting); 0 = unlimited.</summary>
+        public int MaxFlights => Tier.FlightLimit;
+
+        public bool FlightsLimited => MaxFlights > 0;
 
         private static int PeriodDays => Mathf.Max(1, Plugin.PeriodDays.Value);
 
@@ -318,11 +321,15 @@ namespace RavenPost
             }
         }
 
-        public int FlightsLeft => FlightsLimited ? Mathf.Max(0, Plugin.MaxFlightsPerPeriod.Value - FlightsUsed) : int.MaxValue;
+        public int FlightsLeft => FlightsLimited ? Mathf.Max(0, MaxFlights - FlightsUsed) : int.MaxValue;
 
+        /// <summary>
+        /// Counted even while flights are unlimited, so the count is right if a limit is switched on mid-period
+        /// or an upgrade raises it.
+        /// </summary>
         private void RecordFlight()
         {
-            if (FlightsLimited && Zdo != null)
+            if (Zdo != null)
             {
                 Zdo.Set(FlightLogKey, $"{CurrentPeriod}:{FlightsUsed + 1}");
             }
@@ -339,7 +346,7 @@ namespace RavenPost
                 {
                     return "";
                 }
-                int max = Plugin.MaxFlightsPerPeriod.Value;
+                int max = MaxFlights;
                 if (FlightsLeft > 0)
                 {
                     return $"Flights {PeriodName}: {FlightsUsed}/{max}";
